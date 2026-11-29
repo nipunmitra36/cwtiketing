@@ -33,6 +33,10 @@ export type ContactPayload = {
   email: string;
   topic: string;
   message: string;
+  /** Country name, e.g. "Bangladesh". Required on the contact-us form. */
+  country?: string;
+  /** International format with dialling code, e.g. "+8801712345678". Required on the contact-us form. */
+  phone_number?: string;
   /** Optional — omitted from the request when left blank. */
   website?: string;
 };
@@ -126,7 +130,15 @@ export async function submitContact(
   }
 
   const fieldErrors: ContactFieldErrors = {};
-  for (const field of ["full_name", "email", "website", "topic", "message"] as const) {
+  for (const field of [
+    "full_name",
+    "email",
+    "country",
+    "phone_number",
+    "website",
+    "topic",
+    "message",
+  ] as const) {
     if (errors[field]) fieldErrors[field] = errors[field];
   }
   if (Object.keys(fieldErrors).length > 0) {

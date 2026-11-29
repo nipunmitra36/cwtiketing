@@ -26,11 +26,25 @@ import {
   type ContactDebugInfo,
   type ContactFieldErrors,
 } from "@/lib/contact";
+import {
+  COUNTRIES,
+  findCountry,
+  isValidInternationalPhone,
+  toInternationalPhone,
+} from "@/lib/countries";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 type FormStatus = "idle" | "sending" | "sent";
 
-const EMPTY_FORM = { full_name: "", email: "", website: "", message: "" };
+/** `country` holds the ISO code; `phone_number` is the number typed after the dial code. */
+const EMPTY_FORM = {
+  full_name: "",
+  email: "",
+  country: "",
+  phone_number: "",
+  website: "",
+  message: "",
+};
 
 const noopSubscribe = () => () => {};
 
@@ -101,6 +115,22 @@ export default function ContactClient() {
     e.preventDefault();
     if (sending) return;
 
+    const country = findCountry(form.country);
+    const phoneNumber = country ? toInternationalPhone(country, form.phone_number) : "";
+
+    const localErrors: ContactFieldErrors = {};
+    if (!country) localErrors.country = "Please select your country.";
+    if (!form.phone_number.trim()) {
+      localErrors.phone_number = "Please enter your phone number.";
+    } else if (country && !isValidInternationalPhone(phoneNumber)) {
+      localErrors.phone_number = "Please enter a valid phone number.";
+    }
+    setFieldErrors(localErrors);
+    if (Object.keys(localErrors).length > 0) {
+      setFormError("Please fix the highlighted fields and try again.");
+      return;
+    }
+
     if (!turnstileToken) {
       setFormError("Verifying you're human — please wait a moment and press Send again (captcha).");
       return;
@@ -117,6 +147,8 @@ export default function ContactClient() {
           {
             full_name: form.full_name.trim(),
             email: form.email.trim().toLowerCase(),
+            country: country!.name,
+            phone_number: phoneNumber,
             topic,
             message: form.message.trim(),
             ...(form.website.trim() && { website: form.website.trim() }),
@@ -334,6 +366,99 @@ export default function ContactClient() {
                         {fieldErrors.email && (
                           <p id="email-error" className={errorTextCls}>
                             {fieldErrors.email}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Country + Phone */}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label
+                          htmlFor="country"
+                          className="mb-1.5 block text-[12px] font-semibold text-gray-700"
+                        >
+                          Country <span className="text-rose-500">*</span>
+                        </label>
+                        <div className="relative">
+                          <select
+                            id="country"
+                            name="country"
+                            required
+                            autoComplete="country"
+                            value={form.country}
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              setForm((f) => ({ ...f, country: value }));
+                              setFieldErrors((errs) => ({ ...errs, country: undefined }));
+                            }}
+                            aria-invalid={Boolean(fieldErrors.country)}
+                            aria-describedby={fieldErrors.country ? "country-error" : undefined}
+                            className={`${fieldCls("country")} appearance-none pr-10 ${
+                              form.country ? "" : "text-gray-400"
+                            }`}
+                          >
+                            <option value="" disabled>
+                              Select your country
+                            </option>
+                            {COUNTRIES.map((c) => (
+                              <option key={c.code} value={c.code} className="text-gray-900">
+                                {c.name} ({c.dial})
+                              </option>
+                            ))}
+                          </select>
+                          <HiOutlineChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                        </div>
+                        {fieldErrors.country && (
+                          <p id="country-error" className={errorTextCls}>
+                            {fieldErrors.country}
+                          </p>
+                        )}
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="phone_number"
+                          className="mb-1.5 block text-[12px] font-semibold text-gray-700"
+                        >
+                          Phone number <span className="text-rose-500">*</span>
+                        </label>
+                        <div
+                          className={`flex overflow-hidden rounded-xl border bg-white transition focus-within:ring-2 ${
+                            fieldErrors.phone_number
+                              ? "border-rose-300 focus-within:border-rose-400 focus-within:ring-rose-100"
+                              : "border-gray-200 focus-within:border-brand focus-within:ring-brand/15"
+                          }`}
+                        >
+                          <span
+                            className="flex shrink-0 items-center border-r border-gray-200 bg-gray-50 px-3 text-[13px] font-medium text-gray-600"
+                            aria-hidden="true"
+                          >
+                            {findCountry(form.country)?.dial ?? "+"}
+                          </span>
+                          <input
+                            id="phone_number"
+                            name="phone_number"
+                            type="tel"
+                            required
+                            inputMode="tel"
+                            autoComplete="tel-national"
+                            maxLength={20}
+                            placeholder={form.country ? "1712 345678" : "Select a country first"}
+                            value={form.phone_number}
+                            onChange={(e) => {
+                              const value = e.target.value.replace(/[^\d\s()+-]/g, "");
+                              setForm((f) => ({ ...f, phone_number: value }));
+                            }}
+                            aria-invalid={Boolean(fieldErrors.phone_number)}
+                            aria-describedby={
+                              fieldErrors.phone_number ? "phone_number-error" : undefined
+                            }
+                            className="w-full min-w-0 bg-transparent px-3 py-2.5 text-[13px] text-gray-900 placeholder-gray-400 outline-none"
+                          />
+                        </div>
+                        {fieldErrors.phone_number && (
+                          <p id="phone_number-error" className={errorTextCls}>
+                            {fieldErrors.phone_number}
                           </p>
                         )}
                       </div>

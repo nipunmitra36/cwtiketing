@@ -8,6 +8,7 @@ import {
 
 const UPSTREAM_TIMEOUT_MS = 12_000;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PHONE_PATTERN = /^\+\d{7,15}$/;
 
 const GENERIC_FAILURE =
   "We couldn't deliver your message just now. Please try again in a moment, or email us directly.";
@@ -92,6 +93,8 @@ export async function POST(request: Request): Promise<Response> {
     email: readString(body.email).toLowerCase(),
     topic: readString(body.topic),
     message: readString(body.message),
+    country: readString(body.country),
+    phone_number: readString(body.phone_number).replace(/[\s-]/g, ""),
   };
   const website = readString(body.website);
   if (website) payload.website = website;
@@ -102,6 +105,12 @@ export async function POST(request: Request): Promise<Response> {
     fieldErrors.email = "Please enter your email address.";
   } else if (!EMAIL_PATTERN.test(payload.email)) {
     fieldErrors.email = "Please enter a valid email address.";
+  }
+  if (!payload.country) fieldErrors.country = "Please select your country.";
+  if (!payload.phone_number) {
+    fieldErrors.phone_number = "Please enter your phone number.";
+  } else if (!PHONE_PATTERN.test(payload.phone_number)) {
+    fieldErrors.phone_number = "Please enter a valid phone number.";
   }
   if (!payload.topic) fieldErrors.topic = "Please choose a topic.";
   if (!payload.message) fieldErrors.message = "Please tell us how we can help.";
@@ -123,6 +132,8 @@ export async function POST(request: Request): Promise<Response> {
   const upstreamForm = new URLSearchParams();
   upstreamForm.set("full_name", payload.full_name);
   upstreamForm.set("email", payload.email);
+  upstreamForm.set("country", payload.country ?? "");
+  upstreamForm.set("phone_number", payload.phone_number ?? "");
   upstreamForm.set("topic", payload.topic);
   upstreamForm.set("message", payload.message);
   upstreamForm.set("cf-turnstile-response", turnstileToken);
@@ -165,7 +176,7 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     const fieldErrorsFromApi: ContactFieldErrors = {};
-    for (const field of ["full_name", "email", "topic", "message"] as const) {
+    for (const field of ["full_name", "email", "country", "phone_number", "topic", "message"] as const) {
       const message = upstreamErrors[field];
       if (message) fieldErrorsFromApi[field] = message;
     }
