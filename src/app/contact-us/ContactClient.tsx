@@ -443,7 +443,7 @@ export default function ContactClient() {
                             inputMode="tel"
                             autoComplete="tel-national"
                             maxLength={20}
-                            placeholder={form.country ? "1712 345678" : "Select a country first"}
+                            placeholder="Phone / WhatsApp number"
                             value={form.phone_number}
                             onChange={(e) => {
                               const value = e.target.value.replace(/[^\d\s()+-]/g, "");
