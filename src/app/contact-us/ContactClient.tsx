@@ -420,7 +420,7 @@ export default function ContactClient() {
                           htmlFor="phone_number"
                           className="mb-1.5 block text-[12px] font-semibold text-gray-700"
                         >
-                          Phone number <span className="text-rose-500">*</span>
+                          Phone/Whatsapp number <span className="text-rose-500">*</span>
                         </label>
                         <div
                           className={`flex overflow-hidden rounded-xl border bg-white transition focus-within:ring-2 ${
